@@ -22,7 +22,8 @@ export function variablesFaltantes(): string[] {
   const faltan: string[] = [];
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()) faltan.push("NEXT_PUBLIC_SUPABASE_URL");
   if (!process.env.SUPABASE_SECRET_KEY?.trim()) faltan.push("SUPABASE_SECRET_KEY");
-  if (!process.env.ALLOWED_EMAIL?.trim()) faltan.push("ALLOWED_EMAIL");
+  // En TAOS Nube no hay «dueño» único (cada quien entra con su cuenta): ALLOWED_EMAIL no se usa ni se pide
+  if (!esNube() && !process.env.ALLOWED_EMAIL?.trim()) faltan.push("ALLOWED_EMAIL");
   return faltan;
 }
 
@@ -122,7 +123,7 @@ export async function enviarPush(avisos: AvisoPush | AvisoPush[], limite = 6): P
     console.error("Push:", e);
     return [];
   });
-  const vapidDetails = { subject: `mailto:${process.env.ALLOWED_EMAIL}`, publicKey: llaves.publica, privateKey: llaves.privada };
+  const vapidDetails = { subject: `mailto:${process.env.ALLOWED_EMAIL?.trim() || "soluciones.taos@gmail.com"}`, publicKey: llaves.publica, privateKey: llaves.privada };
   for (const s of subs) {
     for (const [i, aviso] of lista.entries()) {
       try {
@@ -153,7 +154,7 @@ export async function enviarA(s: SuscripcionPush, aviso: AvisoPush): Promise<"ac
   if (!llaves) return "pendiente";
   try {
     await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(aviso), {
-      vapidDetails: { subject: `mailto:${process.env.ALLOWED_EMAIL}`, publicKey: llaves.publica, privateKey: llaves.privada },
+      vapidDetails: { subject: `mailto:${process.env.ALLOWED_EMAIL?.trim() || "soluciones.taos@gmail.com"}`, publicKey: llaves.publica, privateKey: llaves.privada },
       TTL: 6 * 3600,
       urgency: "high",
       timeout: 10_000,
