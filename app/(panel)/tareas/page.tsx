@@ -1,10 +1,14 @@
+import { esNube } from "@/lib/modo";
+import { MisTareas } from "./mis-tareas";
 import { fechaLarga, fechaLocal } from "@/lib/fechas";
 import { cargarTareas } from "@/lib/panel";
 import { ErrorSeccion } from "../../error-seccion";
 
 export const dynamic = "force-dynamic";
 
-export default async function Tareas() {
+export default async function Tareas({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  // Nube: sin Google Tasks; tu lista propia con sugerencias (Gratis hasta 15 pendientes)
+  if (esNube()) return <MisTareas error={(await searchParams).error} />;
   const tareas = await cargarTareas();
   const hoy = fechaLocal();
   return (

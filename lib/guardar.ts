@@ -1,5 +1,6 @@
 import { esNube } from "./modo";
-import { mensajeDeEstado, puedeEscribir } from "./suscripcion";
+import { limiteSuperado, mensajeDeLimite, planDe, type Plan } from "./planes";
+import { registrar } from "./piloto";
 import { suscripcionDe } from "./suscripcion-servidor";
 import { enTrabajoAutomatico } from "./usuario";
 import { usuarioActual } from "./usuario";
@@ -32,12 +33,11 @@ export class ConflictoDeGuardado extends Error {}
 type Cliente = Pick<ReturnType<typeof cliente>, "from" | "rpc">;
 
 export async function guardarDatos(cambio: (datos: Datos) => Datos, op?: Operacion, intentos = 5, db: Cliente = cliente(), usuario?: string): Promise<"ok" | "repetida"> {
-  // Nube F4: sin suscripción vigente, solo lectura (los trabajos automáticos y «Ya me la tomé» del aviso no pasan por aquí)
-  if (esNube() && !usuario && !enTrabajoAutomatico()) {
-    const s = await suscripcionDe(cliente(), await usuarioActual()).catch(() => null);
-    if (!puedeEscribir(s)) throw new Error(mensajeDeEstado(s) ?? "Necesitas una suscripción activa para guardar cambios.");
-  }
+  // Nube: plan Gratis o Pro. Ya no hay «solo lectura»: Gratis guarda, salvo que el cambio AUMENTE los hábitos o las
+  // tareas por encima de su límite (ver lib/planes.ts). Los trabajos automáticos y «Ya me la tomé» no pasan por aquí.
   const uid = usuario ?? (await usuarioActual());
+  let plan: Plan | null = null;
+  if (esNube() && !usuario && !enTrabajoAutomatico()) plan = planDe(await suscripcionDe(cliente(), uid).catch(() => null));
   for (let i = 0; i < intentos; i++) {
     const leida = await db.from("panel_config").select("datos, version").eq("user_id", uid).maybeSingle();
     if (leida.error) {
@@ -47,6 +47,11 @@ export async function guardarDatos(cambio: (datos: Datos) => Datos, op?: Operaci
     const datos = (leida.data?.datos as Datos | null) ?? {};
     const version = Number(leida.data?.version ?? 0);
     const cambios = cambio(datos);
+    const tope = plan ? limiteSuperado(datos, cambios, plan) : null;
+    if (tope) {
+      await registrar(cliente(), uid, "limite", { recurso: tope }); // piloto: primera vez al día que topa
+      throw new Error(mensajeDeLimite(tope));
+    }
     const r = await db.rpc("panel_guardar", { p_usuario: uid, p_version: version, p_cambios: cambios, p_op_id: op?.id ?? null, p_huella: op?.huella ?? null });
     if (r.error) {
       // Instalación a medias (columna sí, función no): avisar y no guardar

@@ -31,7 +31,7 @@ export async function GET(req: Request) {
       const habitos = momento === "noche" ? avisoHabitos(await leerHabitos().catch(() => ({ lista: [], hechos: {} })), datos.hoy) : null;
       if (habitos) avisos.push(habitos);
       return enviarPush(avisos);
-    });
+    }, { soloPro: true }); // Nube: el resumen de mañana y noche es de Pro
     return Response.json({ ok: ronda.fallas === 0, momento, usuarios: ronda.usuarios, fallas: ronda.fallas });
   }
   try {

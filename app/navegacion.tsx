@@ -17,6 +17,7 @@ const SECCIONES_NUBE = [
   { ruta: "/", nombre: "Hoy", icono: Sun },
   { ruta: "/habitos", nombre: "Hábitos", icono: Sprout },
   { ruta: "/medicinas", nombre: "Medicinas", icono: Pill },
+  { ruta: "/tareas", nombre: "Tareas", icono: ListChecks },
   { ruta: "/mas", nombre: "Menú", icono: LayoutGrid },
 ];
 

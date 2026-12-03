@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { EJEMPLOS_TAO } from "@/lib/tao";
 import { Navegacion } from "../navegacion";
 import { AvisoSuscripcion } from "../aviso-suscripcion";
+import { AvisoUso } from "../plan-uso";
+import { Actividad } from "../actividad";
 import { esNube } from "@/lib/modo";
 import { esRutaGoogle } from "@/lib/secciones-google";
 import { Recorrido, type Paso } from "../recorrido";
@@ -27,7 +29,7 @@ const RECORRIDO: Paso[] = [
 export default function LayoutPanel({ children }: { children: React.ReactNode }) {
   // Nube F2: sin Google, se esconden Agenda, Correo y Tareas (y el botón de evento) en todas partes
   const sinGoogle = esNube();
-  const pasos = sinGoogle ? RECORRIDO.filter((p) => !(p.donde && (esRutaGoogle(p.donde) || p.donde === "flotante"))) : RECORRIDO;
+  const pasos = sinGoogle ? RECORRIDO.filter((p) => !(p.donde && (esRutaGoogle(p.donde) || p.donde === "flotante" || p.donde === "/tareas"))) : RECORRIDO;
   return (
     <div className="app">
       <header className="encabezado">
@@ -44,6 +46,8 @@ export default function LayoutPanel({ children }: { children: React.ReactNode })
       <Actualizacion repo="taos-panel" />
       <main>
         <AvisoSuscripcion />
+        {sinGoogle && <AvisoUso />}
+        {sinGoogle && <Actividad />}
         {children}
       </main>
       <Suspense>

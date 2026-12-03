@@ -21,6 +21,7 @@ export function MisDatos() {
       {nube && (
         <details style={{ marginTop: 16 }}>
           <summary style={{ minHeight: 44, display: "flex", alignItems: "center", cursor: "pointer", color: "#f87171" }}>Borrar mi cuenta</summary>
+          <a href="/salida" style={{ fontSize: 14 }}>Antes de irte: cuéntanos por qué (3 preguntas, 1 minuto)</a>
           <form action={borrarMiCuenta} style={{ display: "grid", gap: 8, marginTop: 8 }}>
             <p className="tenue" style={{ fontSize: 14, margin: 0 }}>
               Se borran para siempre tu cuenta y todo lo que guardaste en las apps TAOS (medicinas, hábitos, movimientos, entrenos y documentos). No se puede deshacer. Antes, descarga

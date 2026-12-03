@@ -4,10 +4,22 @@
 import { esNube } from "./modo";
 import { cliente, idDelDueno } from "./push";
 import { conUsuario } from "./usuario";
+import { planDe } from "./planes";
 
 type UsuarioAuth = { id: string; email?: string | null; email_confirmed_at?: string | null };
 export const TOPE_POR_RONDA = 500;
-export type OpcionesRonda = { nube?: boolean; listar?: () => Promise<UsuarioAuth[]>; dueno?: () => Promise<string> };
+// soloPro: en Nube, el resumen de mañana y noche es de Pro (el despertador de medicinas NO usa esto: siempre es gratis)
+export type OpcionesRonda = { nube?: boolean; listar?: () => Promise<UsuarioAuth[]>; dueno?: () => Promise<string>; soloPro?: boolean; proDe?: (ids: string[]) => Promise<Set<string>> };
+
+async function proDeVerdad(ids: string[]): Promise<Set<string>> {
+  const pro = new Set<string>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await cliente().from("suscripciones").select("user_id, estado, vence").in("user_id", ids.slice(i, i + 200));
+    if (error) throw new Error(error.message);
+    for (const s of data ?? []) if (planDe({ estado: s.estado, vence: s.vence }) === "pro") pro.add(s.user_id as string);
+  }
+  return pro;
+}
 
 async function listarUsuarios(): Promise<UsuarioAuth[]> {
   const todos: UsuarioAuth[] = [];
@@ -22,8 +34,10 @@ async function listarUsuarios(): Promise<UsuarioAuth[]> {
 
 export async function usuariosDeLaRonda(o: OpcionesRonda = {}): Promise<string[]> {
   if (!(o.nube ?? esNube())) return [await (o.dueno ?? idDelDueno)()];
-  return (await (o.listar ?? listarUsuarios)())
-    .filter((u) => u.email && u.email_confirmed_at)
+  const todos = (await (o.listar ?? listarUsuarios)()).filter((u) => u.email && u.email_confirmed_at);
+  const pro = o.soloPro ? await (o.proDe ?? proDeVerdad)(todos.map((u) => u.id)) : null;
+  return todos
+    .filter((u) => !pro || pro.has(u.id))
     .slice(0, TOPE_POR_RONDA)
     .map((u) => u.id);
 }
