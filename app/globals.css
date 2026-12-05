@@ -11,6 +11,12 @@
   --borde: #2a2a2a;
   --error: #f87171;
   --barra: 64px;
+  /* Piloto de diseño/movimiento: rápido en lo diario, suave en lo ocasional */
+  --movimiento-rapido: 150ms;
+  --movimiento: 200ms;
+  --movimiento-suave: 250ms;
+  --ease-salida: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-entrada: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * { box-sizing: border-box; }
@@ -463,3 +469,105 @@ html[data-letra="muy-grande"] main { zoom: 1.25; }
 
 /* Nube F4 · «Ya pagué: recuperar mi suscripción» */
 .enlace-boton { background: none; border: 0; color: var(--acento); min-height: 44px; font-size: 14px; cursor: pointer; }
+
+/* ---------- Piloto de diseño/movimiento profesional ----------
+   Movimiento corto y predecible: lo que se usa diario responde casi al instante;
+   tarjetas, hojas y confirmaciones entran con un gesto breve. Sin rebote caricaturesco. */
+a, button, summary, input, select, textarea, .chip, .fila, .habito, .buscador-fila {
+  transition:
+    transform var(--movimiento-rapido) var(--ease-salida),
+    opacity var(--movimiento-rapido) var(--ease-salida),
+    color var(--movimiento-rapido) var(--ease-salida),
+    background-color var(--movimiento-rapido) var(--ease-salida),
+    border-color var(--movimiento-rapido) var(--ease-salida),
+    box-shadow var(--movimiento-rapido) var(--ease-salida),
+    filter var(--movimiento-rapido) var(--ease-salida);
+}
+
+:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 3px;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px rgb(212 175 55 / 0.18);
+}
+.buscador-caja:focus-within {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px rgb(212 175 55 / 0.18);
+}
+.buscador-caja input:focus-visible { outline: none; }
+
+button:disabled, .boton[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+button:not(:disabled):active, .boton:active { transform: scale(0.98); }
+a:active { opacity: 0.78; }
+.barra a:active { opacity: 1; }
+.barra .contenido { transition: transform var(--movimiento-rapido) var(--ease-salida), color var(--movimiento-rapido) var(--ease-salida); }
+.barra a:active .contenido { transform: scale(0.96); }
+.fab:active { transform: scale(0.96); }
+
+.tarjeta {
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.18);
+  animation: entrada-suave var(--movimiento-suave) var(--ease-entrada) both;
+}
+.pila > .tarjeta:nth-child(2) { animation-delay: 30ms; }
+.pila > .tarjeta:nth-child(3) { animation-delay: 60ms; }
+.pila > .tarjeta:nth-child(4) { animation-delay: 90ms; }
+.pila > .tarjeta:nth-child(n + 5) { animation-delay: 120ms; }
+
+.aviso {
+  background: rgb(212 175 55 / 0.08);
+  animation: confirmacion-suave var(--movimiento-suave) var(--ease-entrada) both;
+}
+
+.chip, .detalle .chip { min-height: 44px; }
+.enlace-quitar { min-height: 44px; }
+.campana-configurar { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+
+.tao-fondo, .campana-fondo, .buscador-fondo { animation: fondo-suave var(--movimiento) var(--ease-salida) both; }
+.tao-hoja, .campana-hoja { animation: hoja-arriba var(--movimiento-suave) var(--ease-entrada) both; }
+.buscador-hoja { animation: hoja-abajo var(--movimiento-suave) var(--ease-entrada) both; }
+
+.habito.hecho .habito-icono { animation: confirmacion-suave var(--movimiento-suave) var(--ease-entrada) both; }
+
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover, button:not(:disabled):hover { filter: brightness(1.05); }
+  .habito:hover, .buscador-fila:hover { border-color: rgb(212 175 55 / 0.55); }
+  .buscador-fila:hover { background: var(--tarjeta); }
+  .barra a:hover { color: var(--texto); }
+  .barra a[aria-current="page"]:hover { color: var(--acento); }
+}
+
+@keyframes entrada-suave {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes confirmacion-suave {
+  from { opacity: 0; transform: translateY(4px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes fondo-suave {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hoja-arriba {
+  from { opacity: 0.6; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes hoja-abajo {
+  from { opacity: 0.6; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
