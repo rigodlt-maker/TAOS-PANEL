@@ -24,7 +24,7 @@ export async function guardarAjustes(f: FormData) {
       .filter((l) => l.nombre && l.direccion);
     const auto = limpiarAuto({ terminacion: texto("auto_terminacion") === "" ? NaN : Number(texto("auto_terminacion")), holograma: texto("auto_holograma") });
     borrador = borradorAUrl({ nombre: texto("nombre"), ciudad: nombreCiudad, lugares, auto });
-    await guardarPreferencias({ nombre: texto("nombre").slice(0, 40), ciudad, lugares, auto }, leerBase(f.get("base")), nombreCiudad);
+    await guardarPreferencias({ nombre: texto("nombre").slice(0, 40), ciudad, lugares, auto, resumenCorreo: antes.resumenCorreo }, leerBase(f.get("base")), nombreCiudad);
     revalidatePath("/", "layout");
   } catch (e) {
     destino = `/ajustes?error=${encodeURIComponent(e instanceof Error ? e.message : String(e))}${e instanceof ConflictoDeCampos && borrador ? `&borrador=${borrador}` : ""}`;
