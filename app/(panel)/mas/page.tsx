@@ -10,12 +10,13 @@ import { TamanoLetra } from "../../tamano-letra";
 import { Tarjeta } from "../../componentes";
 import { BarraBuscar } from "../../buscador";
 import { ErrorSeccion } from "../../error-seccion";
+import { alternarResumenCorreo } from "./acciones";
 
 export const dynamic = "force-dynamic";
 
-export default async function Mas({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
-  const { google } = await searchParams;
-  const [clima, noticias, lugares, { ciudad: CIUDAD }, refresh] = await Promise.all([cargarClima(), cargarNoticias(), lugaresConEnlaces(), preferencias(), refreshGuardado().catch(() => null)]);
+export default async function Mas({ searchParams }: { searchParams: Promise<{ google?: string; resumen?: string }> }) {
+  const { google, resumen } = await searchParams;
+  const [clima, noticias, lugares, { ciudad: CIUDAD, resumenCorreo }, refresh] = await Promise.all([cargarClima(), cargarNoticias(), lugaresConEnlaces(), preferencias(), refreshGuardado().catch(() => null)]);
   const h = await headers();
   const regreso = urlRegreso(`${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`);
   const urlTransito = `https://www.google.com/maps/@${CIUDAD.lat},${CIUDAD.lon},11z/data=!5m1!1e1`;
@@ -143,12 +144,25 @@ export default async function Mas({ searchParams }: { searchParams: Promise<{ go
         )}
       </Tarjeta>
 
-      <Tarjeta titulo="✉️ Resumen por correo">
-        <p className="tenue" style={{ marginTop: 0 }}>Te llega solo a las 8:00 a.m. y 8:00 p.m. Si lo quieres ahora:</p>
+      <Tarjeta titulo="✉️ Resumen por correo" id="resumen">
+        {resumen === "ok" && <p className="aviso">✅ Listo: el resumen automático quedó {resumenCorreo ? "activado" : "desactivado"}.</p>}
+        {resumen && resumen !== "ok" && <p className="error">⚠️ {resumen}</p>}
+        <p className="tenue" style={{ marginTop: 0 }}>
+          {resumenCorreo
+            ? "Te llega solo a las 8:00 a.m. y 8:00 p.m. Si lo quieres ahora:"
+            : "El resumen automático está desactivado: no te llega a las 8:00 a.m. ni a las 8:00 p.m. Puedes pedirlo cuando quieras:"}
+        </p>
         <div className="botones">
           <a className="boton" href="/api/resumen?momento=manana">Enviar el de la mañana</a>
           <a className="boton secundario" href="/api/resumen?momento=noche">Enviar el de la noche</a>
         </div>
+        {!esDemo() && (
+          <form action={alternarResumenCorreo} style={{ marginTop: 12, display: "grid" }}>
+            <button type="submit" className="boton secundario">
+              {resumenCorreo ? "Desactivar el resumen automático" : "Activar el resumen automático"}
+            </button>
+          </form>
+        )}
       </Tarjeta>
     </div>
   );
