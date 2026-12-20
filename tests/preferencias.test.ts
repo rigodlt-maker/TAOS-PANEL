@@ -12,6 +12,12 @@ test("limpia nombre, ciudad y lugares", () => {
   assert.deepEqual(limpiar({ ciudad: { nombre: "x", lat: "no" } }).ciudad, CIUDAD_BASE);
 });
 
+test("resumen por correo: activado salvo que se apague", () => {
+  assert.equal(limpiar({}).resumenCorreo, true);
+  assert.equal(limpiar({ resumenCorreo: false }).resumenCorreo, false);
+  assert.equal(limpiar({ resumenCorreo: "no" }).resumenCorreo, true);
+});
+
 test("la pantalla Configurar muestra el mismo SQL del archivo", async () => {
   const { readFileSync } = await import("node:fs");
   const { SQL_INSTALAR } = await import("../lib/sql");

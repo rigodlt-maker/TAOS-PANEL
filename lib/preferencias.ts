@@ -9,10 +9,10 @@ import { cliente, idDelDueno, pushConfigurado } from "./push";
 export type Lugar = { nombre: string; icono: string; direccion: string };
 export type Ciudad = { nombre: string; lat: number; lon: number };
 // auto: terminación de placa y holograma, para el Hoy No Circula (opcional)
-export type Preferencias = { nombre: string; ciudad: Ciudad; lugares: Lugar[]; auto: MiAuto | null; configurado: boolean };
+export type Preferencias = { nombre: string; ciudad: Ciudad; lugares: Lugar[]; auto: MiAuto | null; resumenCorreo: boolean; configurado: boolean };
 
 export const CIUDAD_BASE: Ciudad = { nombre: "Ciudad de México", lat: 19.4326, lon: -99.1332 };
-const BASE: Preferencias = { nombre: process.env.TU_NOMBRE ?? "", ciudad: CIUDAD_BASE, lugares: [], auto: null, configurado: false };
+const BASE: Preferencias = { nombre: process.env.TU_NOMBRE ?? "", ciudad: CIUDAD_BASE, lugares: [], auto: null, resumenCorreo: true, configurado: false };
 
 export function limpiar(d: unknown): Preferencias {
   const v = (d && typeof d === "object" ? d : {}) as Partial<Preferencias>;
@@ -24,13 +24,13 @@ export function limpiar(d: unknown): Preferencias {
         .slice(0, 12)
         .map((l) => ({ nombre: l.nombre.trim().slice(0, 40), icono: (l.icono || "📍").slice(0, 8), direccion: l.direccion.trim().slice(0, 200) }))
     : [];
-  return { nombre: typeof v.nombre === "string" ? v.nombre.trim().slice(0, 40) : BASE.nombre, ciudad, lugares, auto: limpiarAuto(v.auto), configurado: true };
+  return { nombre: typeof v.nombre === "string" ? v.nombre.trim().slice(0, 40) : BASE.nombre, ciudad, lugares, auto: limpiarAuto(v.auto), resumenCorreo: v.resumenCorreo !== false, configurado: true };
 }
 
 export const preferencias = cache(async (): Promise<Preferencias> => {
   // Modo demostración: datos ficticios
   if (!process.env.PANEL_PASSWORD)
-    return { nombre: "Rodrigo", ciudad: CIUDAD_BASE, configurado: true, auto: { terminacion: 6, holograma: "1" }, lugares: [{ nombre: "Casa", icono: "🏡", direccion: "Zócalo, Ciudad de México" }, { nombre: "Oficina", icono: "💼", direccion: "Paseo de la Reforma 222, Ciudad de México" }, { nombre: "Gimnasio", icono: "🏋️", direccion: "Parque México, Condesa, Ciudad de México" }] };
+    return { nombre: "Rodrigo", ciudad: CIUDAD_BASE, configurado: true, resumenCorreo: true, auto: { terminacion: 6, holograma: "1" }, lugares: [{ nombre: "Casa", icono: "🏡", direccion: "Zócalo, Ciudad de México" }, { nombre: "Oficina", icono: "💼", direccion: "Paseo de la Reforma 222, Ciudad de México" }, { nombre: "Gimnasio", icono: "🏋️", direccion: "Parque México, Condesa, Ciudad de México" }] };
   if (!pushConfigurado()) return BASE;
   try {
     const { data, error } = await cliente().from("panel_config").select("datos").eq("user_id", await idDelDueno()).maybeSingle();
@@ -48,6 +48,11 @@ const NOMBRES = { nombre: "tu nombre", ciudad: "tu ciudad", lugares: "tus lugare
 
 // Solo cambia lo que tocaste de nombre, ciudad, lugares y auto; lo demás (hábitos, medicinas) se queda como está
 // (S14-B). Si otra pantalla cambió lo mismo que tú mientras editabas, no se guarda nada (conflicto).
+// El resumen automático por correo (8:00 a.m. y 8:00 p.m.) se apaga desde Menú; pedirlo a mano sigue funcionando
+export async function guardarResumenCorreo(activo: boolean) {
+  await guardarDatos(() => ({ resumenCorreo: activo }));
+}
+
 export async function guardarPreferencias(p: Omit<Preferencias, "configurado">, base: Record<string, unknown> | null, ciudadEscrita: string) {
   await guardarDatos((datos) => {
     const v = limpiar(datos);
